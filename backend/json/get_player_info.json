@@ -1,0 +1,87 @@
+{
+    "statusCode": 200,
+    "body": [
+        {
+            "age": "38",
+            "bDay": "2/7/1988",
+            "cbsLongName": "Matthew Stafford",
+            "cbsPlayerID": "1114942",
+            "cbsPlayerIDFull": "1114942/matthew-stafford",
+            "cbsShortName": "M. Stafford",
+            "dbActive": "True",
+            "draftInfo": {
+                "pick": "1",
+                "round": "1",
+                "teamID": "11",
+                "year": "2009"
+            },
+            "espnHeadshot": "https://a.espncdn.com/i/headshots/nfl/players/full/12483.png",
+            "espnID": "12483",
+            "espnIDFull": "12483/matthew-stafford",
+            "espnLink": "https://www.espn.com/nfl/player/_/id/12483/matthew-stafford",
+            "espnName": "Matthew Stafford",
+            "exp": "18",
+            "fRefID": "StafMa00",
+            "fantasyProsLink": "https://www.fantasypros.com/nfl/players/matthew-stafford.php",
+            "fantasyProsPlayerID": "9451",
+            "firstName": "Matthew",
+            "height": "6'3\"",
+            "injury": {
+                "description": "",
+                "designation": "",
+                "injDate": "",
+                "injReturnDate": ""
+            },
+            "isFreeAgent": "False",
+            "jerseyNum": "9",
+            "lastGamePlayed": "20261125_GB@LAR",
+            "lastName": "Stafford",
+            "longName": "Matthew Stafford",
+            "playerID": "12483",
+            "pos": "QB",
+            "rotoWirePlayerID": "5971",
+            "rotoWirePlayerIDFull": "matthew-stafford-5971",
+            "school": "Georgia",
+            "sleeperBotID": "421",
+            "team": "LAR",
+            "teamID": "19",
+            "weight": "214",
+            "yahooLink": "https://sports.yahoo.com/nfl/players/9265",
+            "yahooPlayerID": "9265",
+            "stats": {
+                "Defense": {
+                    "defTD": "0.0",
+                    "defensiveInterceptions": "0.0",
+                    "fumbles": "2.0",
+                    "fumblesLost": "0.0",
+                    "fumblesRecovered": "1.0",
+                    "passDeflections": "0.0",
+                    "qbHits": "0.0",
+                    "sacks": "0.0",
+                    "soloTackles": "0.0",
+                    "tfl": "0.0",
+                    "totalTackles": "0.0",
+                    "twoPointConversionReturn": "0.0"
+                },
+                "Passing": {
+                    "int": "11.0",
+                    "passAttempts": "395.0",
+                    "passCompletions": "264.0",
+                    "passTD": "19.0",
+                    "passYds": "2763.0",
+                    "passingTwoPointConversion": "0.0"
+                },
+                "Rushing": {
+                    "carries": "18.0",
+                    "rushTD": "0.0",
+                    "rushYds": "17.0",
+                    "rushingTwoPointConversion": "0.0"
+                },
+                "gamesPlayed": "11",
+                "teamID": "19",
+                "team": "LAR",
+                "teamAbv": "LAR"
+            }
+        }
+    ]
+}

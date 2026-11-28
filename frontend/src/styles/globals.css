@@ -1,19 +1,77 @@
-@import 'constants.css';
+@import './constants.css' layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+@plugin './hero.ts';
+@source '../../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  :root {
+    --foreground-rgb: 0, 0, 0;
+    --background-start-rgb: 214, 219, 220;
+    --background-end-rgb: 255, 255, 255;
   }
+}
+
+@font-face {
+  font-family: 'Aldrich';
+  src: url('../../public/fonts/Aldrich/Aldrich-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Google Sans Code';
+  src: url('../../public/fonts/Google_Sans_Code/GoogleSansCode-VariableFont_wght.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  src: url('../../public/fonts/Montserrat/Montserrat-VariableFont_wght.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+.aldrich {
+  font-family: "Aldrich", sans-serif;
+}
+
+.sans-code {
+  font-family: "Google Sans Code", sans-serif;
+}
+
+.montserrat {
+  font-family: "Montserrat", sans-serif;
+}
+
+div {
+  font-family: "Montserrat", "sans-serif";
 }
 
 .all-container {
@@ -121,6 +179,15 @@
   flex-basis: 0;
 }
 
+.mini-search-form {
+
+}
+
+.mini-submit-button {
+  height: 18px;
+  width: 18px;
+}
+
 .primary-search {
   border-radius: 2rem;
   padding: 9px 2.5rem 9px 2.5rem;
@@ -195,37 +262,93 @@
 /*PLAYER BIO*/
 .container-1 {
   background-color: var(--gray-600);
+  min-height: 20vh;
+  margin: 0 0 36px 0;
 }
 
 .player-bio-container {
   display: flex;
-  margin: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 17vw;
+  height: 100%;
 }
 
 .bio-text-container {
-  text-align: left;
-  align-items: center;
+  position: relative;
+  height: 100%;
   padding-left: 36px;
+  padding-right: 36px;
+  min-height: 260px;
+}
+
+.bio-text-container::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--gray-400);
+}
+
+.bio-text-container::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background: var(--gray-400);
+}
+
+.player-name-container {
+  text-align: center;
+  font-size:36px;
+  padding: 2% 0;
+}
+
+.player-details-container {
+  position: relative;
+  text-align: left;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
   line-height: 2;
   font-size: 24px;
+
+  column-count: 2;
+  column-gap: 16px;
 }
 
 .headshot-container {
   background-color: var(--gray-600);
-  width: 20%;
+  width: 25%;
   line-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+
   img {
-    display: block;
-    vertical-align: bottom;
-    width: auto;
-    height: auto;
+    max-width: 100%;
+    max-height: 300px;
+    object-fit: contain;
   }
 }
 
 .team-image-container {
-  margin-left: auto;
   line-height: 0;
   width: 25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .logo {
+    max-width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+  }
 }
 
 /*PLAYER DATA TABLE*/
