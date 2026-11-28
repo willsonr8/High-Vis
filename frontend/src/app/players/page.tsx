@@ -1,5 +1,5 @@
 "use client"
-import React from 'react';
+import React, {Suspense} from 'react';
 import NavBar from "@/components/NavBar";
 import {useState, useEffect} from "react";
 import NewPlayerPage from "@/components/player_name/NewPlayerPage";
@@ -7,7 +7,7 @@ import {PlayerInfoProp} from "@/interfaces/playerInfo";
 import {useSearchParams} from 'next/navigation';
 import {getPlayerBio} from '@/api/ApiCalls';
 
-const PlayerHome: React.FC = () => {
+const PlayerHomeContent: React.FC = () => {
     const [player, setPlayer] = useState<PlayerInfoProp>();
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(false);
@@ -52,5 +52,12 @@ const PlayerHome: React.FC = () => {
         </div>
     )
 }
+
+// useSearchParams() requires a Suspense boundary for static prerendering.
+const PlayerHome: React.FC = () => (
+    <Suspense fallback={<p className={"text-white text-center"}>Loading player data...</p>}>
+        <PlayerHomeContent/>
+    </Suspense>
+);
 
 export default PlayerHome;

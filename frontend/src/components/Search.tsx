@@ -1,3 +1,5 @@
+"use client";
+
 import {MagnifyingGlassIcon} from '@heroicons/react/24/outline';
 import React, {ChangeEvent, Dispatch, FormEvent, SetStateAction, useEffect, useState, useRef} from 'react';
 import {getPlayerBio} from '@/api/ApiCalls';
@@ -34,7 +36,7 @@ const Search = () => {
     const router = useRouter();
 
     return (
-        <div className="relative flex flex-1 flex-shrink-0">
+        <div className="relative flex flex-1 shrink-0">
             <form className="search-form" onSubmit={createHandleSubmit(term, setSearchError, router)}>
                 <div className={"primary-search-container"}>
                     <MagnifyingGlassIcon

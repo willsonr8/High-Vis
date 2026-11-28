@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {Select, SelectItem, Selection} from "@nextui-org/react";
+import {Select, SelectItem, Selection} from "@heroui/react";
 import {getColumnsForPosition, StatKey} from "@/components/player_name/NewTable";
 
 export default function DataToggle({ position, setSelectionKey }: { position: string; setSelectionKey: any}) {

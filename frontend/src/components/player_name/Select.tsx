@@ -1,5 +1,5 @@
 import React, {Dispatch, SetStateAction, useEffect} from "react";
-import {Select, SelectItem, Selection} from "@nextui-org/react";
+import {Select, SelectItem, Selection} from "@heroui/react";
 
 const data = [
     {key: "2024", label: "2024"},
