@@ -10,6 +10,7 @@ import {
     RushingStats,
     SnapCounts
 } from "@/interfaces/playerStats";
+import LoadingSpinner from "@/components/shared/LoadingSpinner";
 
 export type StatKey =
     | "encodedGameWeek"
@@ -115,18 +116,31 @@ const positionColumns: Record<Position, StatKey[]> = {
   ]
 };
 
-function getStatValue(item: GameStats, key: StatKey, ByeWeek: boolean) {
-    if (ByeWeek && (key != "encodedGameWeek" && key != "gameId")) {
-        return ""
-    }
+const PARTICIPATION_TAGS: Partial<Record<GameStats["participation"], string>> = {
+    dnp: "DNP",
+    upcoming: "Upcoming",
+};
+
+function getStatValue(item: GameStats, key: StatKey): React.ReactNode {
     if (key == "encodedGameWeek") {
         return item["gameWeek"]
     }
     if (key == "gameId") {
-        if (ByeWeek) {
-            return item[key]
+        if (item.participation === "bye") {
+            return "Bye"
         }
-        return item.teamAbvAway + " @ " + item.teamAbvHome
+        const matchup = item.teamAbvAway + " @ " + item.teamAbvHome
+        const tag = PARTICIPATION_TAGS[item.participation]
+        return tag ? (
+            <span className={"game-cell"}>
+                {matchup}<span className={`participation-tag participation-tag--${item.participation}`}>{tag}</span>
+            </span>
+        ) : matchup
+    }
+    // byes, games the player missed and games not played yet have no stat line: show a dash rather than zeros,
+    // so a missed game can't be mistaken for a zero-point game.
+    if (item.participation !== "played") {
+        return "–"
     }
     if (key in item) {
         if ((item as any)[key] == undefined) {
@@ -148,6 +162,11 @@ function getStatValue(item: GameStats, key: StatKey, ByeWeek: boolean) {
     }
     return ""
 }
+
+// the week and matchup columns are locked while the table scrolls sideways. their widths are set in css
+// (.game-log__week / .game-log__game) so the matchup column's sticky offset always equals the week column's width.
+const cellClass = (key: StatKey) =>
+    key === "encodedGameWeek" ? "game-log__week" : key === "gameId" ? "game-log__game" : "game-log__stat";
 
 export function getColumnsForPosition(position: string): { key: StatKey; label: string }[] {
     let keys: StatKey[] = positionColumns[position as Position] ?? positionColumns["WR"];
@@ -174,22 +193,22 @@ export default function RenderNewTable({ playerStats }: PlayerStatsProps) {
         setLoading(false)
     }, [playerStats]);
 
-    if (loading) return <div>Loading...</div>;
+    if (loading) return <LoadingSpinner size="sm"/>;
     return (
-        <Table>
+        <Table aria-label="Game log" classNames={{wrapper: "game-log__wrapper", table: "game-log"}}>
             <TableHeader columns={columns}>
                 {columns.map((column) => (
-                    <TableColumn align="center" key={column.key}>
-                        <div className="w-24 flex justify-center">{column.label}</div>
+                    <TableColumn key={column.key} className={cellClass(column.key)}>
+                        {column.label}
                     </TableColumn>
                 ))}
             </TableHeader>
             <TableBody items={games}>
                 {(item) => (
-                    <TableRow className={"table-row"} key={item.encodedGameWeek}>
+                    <TableRow className={`table-row table-row--${item.participation}`} key={`${item.gameId}-${item.encodedGameWeek}`}>
                         {columns.map((col) => (
-                            <TableCell key={col.key}>
-                                <div className="w-24 flex justify-center">{getStatValue(item, col.key, item.gameId == "Bye")}</div>
+                            <TableCell key={col.key} className={cellClass(col.key)}>
+                                {getStatValue(item, col.key)}
                             </TableCell>
                         ))}
                     </TableRow>

@@ -35,3 +35,106 @@
   --gray-800: #1F2937;
   --gray-900: #111827;
 }
+
+/*
+  THEME TOKENS
+  components use these semantic colors instead of raw palette values, so one class on <html> switches the whole app.
+  dark is the default; html.light overrides. (heroui and tailwind's dark: variant follow the same html class.)
+  the purple navbar and purple buttons are brand colors and look the same in both themes.
+*/
+:root {
+  color-scheme: dark;
+
+  /* backgrounds */
+  --bg-page: #000000;
+  --bg-surface: var(--gray-800);       /* cards: game log, chart */
+  --bg-sunken: var(--gray-900);        /* table header band, dropdowns, tooltips */
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --hero-base: var(--gray-900);        /* player overview band, blended with the team color */
+  --bg-stats: var(--bg-page);          /* backdrop behind the game log and chart cards */
+  --hero-glow: 50%;                    /* team color strength of the glows behind the headshot and logo */
+  --hero-wash: 24%;                    /* team color strength of the side-to-side wash */
+  --hero-image-shadow: rgba(0, 0, 0, 0.45);
+  --hero-edge: transparent;            /* line under the band */
+
+  /* text */
+  --text: #ffffff;
+  --text-soft: var(--gray-300);
+  --text-muted: var(--gray-400);
+  --text-faint: var(--gray-500);
+
+  /* lines */
+  --border: var(--gray-700);
+  --border-strong: var(--gray-600);
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  /* accent */
+  --accent: var(--purple-400);         /* chart line and dots */
+  --accent-text: var(--purple-300);    /* icons, chevrons */
+  --accent-text-soft: var(--purple-200);
+  --row-hover-bg: var(--purple-100);
+  --row-hover-text: #000000;
+  --option-active-bg: var(--purple-800);
+  --option-active-meta: var(--purple-100);
+
+  /* status chips */
+  --chip-text: var(--gray-200);
+  --chip-bg: rgba(156, 163, 175, 0.2);
+  --chip-border: rgba(156, 163, 175, 0.45);
+  --danger-text: #FECACA;
+  --danger-bg: rgba(220, 38, 38, 0.22);
+  --danger-border: rgba(248, 113, 113, 0.5);
+  --danger-line: rgba(248, 113, 113, 0.55);
+  --info-text: var(--blue-300);
+  --info-bg: rgba(6, 183, 219, 0.18);
+  --warning-text: #FCD34D;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.35);
+}
+
+:root.light {
+  color-scheme: light;
+
+  --bg-page: #F4F5F8;
+  --bg-surface: #ffffff;
+  --bg-sunken: var(--gray-100);
+  --bg-hover: rgba(17, 24, 39, 0.05);
+  /* light: the band shares the page color and the team color is softer, so it reads as a tint, not a muddy block */
+  --hero-base: #FBFBFD;
+  /* darker than the overview so the band reads as its own layer and the white cards stand out */
+  --bg-stats: #E2E5EB;
+  --hero-glow: 42%;
+  --hero-wash: 12%;
+  --hero-image-shadow: transparent; /* dark shadows read as gray haze on a light band */
+  --hero-edge: var(--border);
+
+  --text: var(--gray-900);
+  --text-soft: var(--gray-700);
+  --text-muted: var(--gray-500);
+  --text-faint: var(--gray-400);
+
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300);
+  --shadow-elevated: 0 12px 32px rgba(17, 24, 39, 0.14);
+
+  --accent: var(--purple-500);
+  --accent-text: var(--purple-600);
+  --accent-text-soft: var(--purple-700);
+  --row-hover-bg: var(--purple-50);
+  --row-hover-text: var(--gray-900);
+  --option-active-bg: var(--purple-50);
+  --option-active-meta: var(--purple-700);
+
+  --chip-text: var(--gray-700);
+  --chip-bg: var(--gray-100);
+  --chip-border: var(--gray-300);
+  --danger-text: #B91C1C;
+  --danger-bg: rgba(220, 38, 38, 0.1);
+  --danger-border: rgba(220, 38, 38, 0.35);
+  --danger-line: rgba(220, 38, 38, 0.45);
+  --info-text: #0E7490;
+  --info-bg: rgba(6, 183, 219, 0.12);
+  --warning-text: #B45309;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.4);
+}

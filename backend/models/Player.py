@@ -1,3 +1,6 @@
+from backend.constants import player_seasons, player_status
+
+
 class Injury:
     def __init__(self, description="", injDate="", injReturnDate="", designation=""):
         self.description = description
@@ -39,7 +42,11 @@ class Player:
         self.school = data.get("school")
         self.height = data.get("height")
         self.last_game_played = data.get("lastGamePlayed")
-        self.experience = int(data.get("exp")) if data.get("exp") else None
+        exp = str(data.get("exp") or "").strip()
+        # the api reports rookies as "R"
+        self.experience = int(exp) if exp.isdigit() else (0 if exp.upper() == "R" else None)
+        self.seasons = player_seasons(self.experience, data.get("lastGamePlayed"))
+        self.status = player_status(data.get("isFreeAgent"), data.get("lastGamePlayed"))
 
         stats = data.get("stats", {})
         self.stats = {}
@@ -71,6 +78,8 @@ class Player:
             "height": self.height,
             "lastGamePlayed": self.last_game_played,
             "experience": self.experience,
+            "seasons": self.seasons,
+            "status": self.status,
             "stats": {
                 category: stats_cat.stats for category, stats_cat in self.stats.items()
             },

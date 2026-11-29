@@ -76,7 +76,11 @@ export interface FantasyPoints {
   halfPPR?: string;
 }
 
+/** whether the player took part: a stat line, team played without them, team bye, or not completed yet. */
+export type Participation = "played" | "dnp" | "bye" | "upcoming";
+
 export interface GameStats {
+    participation: Participation;
     playerId: string;
     playerName: string;
     teamAbvAway: string;
@@ -103,8 +107,12 @@ export interface GameStats {
     fantasyPoints?: FantasyPoints;
 }
 
+/** why a season has no rows: never played that season, unsigned for the current season, or no schedule yet. */
+export type EmptySeasonReason = "no_games" | "unsigned" | "no_schedule";
+
 export interface PlayerStats {
     games: GameStats[];
+    emptyReason?: EmptySeasonReason;
     playerId: string;
     season: string;
     position: string;
@@ -130,11 +138,12 @@ export function NewPlayerStats(r: any) {
     }
     nps.playerId = r.playerId
     nps.season = r.season
+    nps.emptyReason = r.emptyReason
     for (const game of r.games) {
         try {
             const newSnapCount: SnapCounts = {
                 defSnap: game.stats.snapCount.defSnap,
-                defSnapPct: game.stats.snapCount.defSnap,
+                defSnapPct: game.stats.snapCount.defSnapPct,
                 offSnap: game.stats.snapCount.offSnap,
                 offSnapPct: game.stats.snapCount.offSnapPct,
                 stSnap: game.stats.snapCount.stSnap,
@@ -192,13 +201,14 @@ export function NewPlayerStats(r: any) {
                 halfPPR: game.stats.fantasyPoints.halfPPR,
             }
             const newGame: GameStats = {
+                participation: game.participation ?? (game.gameId === "Bye" ? "bye" : "played"),
                 playerId: game.stats.playerId,
                 playerName: game.stats.playerName,
                 teamAbvAway: game.awayTeam,
                 teamIDAway: game.awayId,
                 awayPoints: game.awayPoints,
                 awayResult: game.awayResult,
-                encodedGameWeek: game.encodedGameWeek,
+                encodedGameWeek: Number(game.encodedGameWeek),
                 gameDate: game.gameDate,
                 gameId: game.gameId,
                 gameStatus: game.gameStatus,
