@@ -5,16 +5,22 @@ import urllib.request
 import urllib.error
 from dotenv import load_dotenv
 import backend.server.fantasy_values as fv
+import backend.server.cache as api_cache
 
 ################################## UTILITY FUNCTIONS ################################
+# local debug dumps of the latest upstream response per call (gitignored). anchored to the backend folder so it works
+# no matter which directory the server is started from.
+JSON_DUMP_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "json")
+
 def send_to_json(data, file):
     """
     utility function to save data to a JSON file.
     :param data: the data to be saved.
     :param file: the name of the file where data will be saved. it will be saved in the JSON folder.
     """
-    with open(f"json/{file}", 'w', encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
+    os.makedirs(JSON_DUMP_DIR, exist_ok=True)  # untracked folder: absent on a fresh clone
+    with open(os.path.join(JSON_DUMP_DIR, file), 'w', encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
 
 class Server:
 
@@ -65,6 +71,11 @@ class Server:
         :param endpoint: the API endpoint to which the request is made.
         :return: python dictionary containing the parsed JSON response.
         """
+        # serve from cache when possible: every upstream call is billed.
+        cached = api_cache.get(endpoint)
+        if cached is not None:
+            return cached
+
         url = f"https://{cls.get_url()}{endpoint}"
 
         try:
@@ -79,6 +90,9 @@ class Server:
         send_to_json(parsed_data, f"{file_name}")
         if parsed_data.get("error"):
             raise Exception(parsed_data["error"])
+        # only cache successful responses so a transient upstream failure isn't pinned.
+        if parsed_data.get("statusCode", 200) == 200:
+            api_cache.set(endpoint, parsed_data)
         return parsed_data
 
     ############################## TEAM API CALLS ##############################

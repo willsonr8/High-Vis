@@ -1,1 +1,12 @@
 *node_modules
+
+backend/.cache/
+backend/data/player_registry.json
+backend/data/player_registry.json.tmp
+
+# local debug dumps of upstream responses (written by send_to_json)
+backend/json/
+
+# python bytecode
+__pycache__/
+*.pyc

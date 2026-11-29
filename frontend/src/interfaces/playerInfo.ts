@@ -21,6 +21,10 @@ export interface PlayerInfo {
     name: string;
     playerId: string;
     position: string;
+    /** seasons with data for this player, newest first (from the backend). */
+    seasons?: number[];
+    /** roster status from the backend: "active" (on a roster), "free_agent", or "inactive". */
+    status?: "active" | "free_agent" | "inactive";
     school: string;
     stats: {
         RushingStats: RushingStats;

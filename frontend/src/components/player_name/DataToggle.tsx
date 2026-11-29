@@ -1,26 +1,25 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useMemo} from "react";
 import {Select, SelectItem, Selection} from "@heroui/react";
+import {pickerClassNames, pickerWidth} from "@/components/player_name/selectStyles";
 import {getColumnsForPosition, StatKey} from "@/components/player_name/NewTable";
 
-export default function DataToggle({ position, setSelectionKey }: { position: string; setSelectionKey: any}) {
-    const [options, setOptions] = useState<{key: StatKey; label: string}[]>([]);
-    const [key, setKey] = useState<StatKey>("PPR");
+interface DataToggleProps {
+    position: string;
+    /** controlled by the parent so the toggle always matches what the chart is drawing. */
+    value: StatKey;
+    onChange: (key: StatKey) => void;
+}
 
-    useEffect(() => {
-        const data = getColumnsForPosition(position)
-        data.shift();
-        data.shift();
-        setOptions(data)
-    }, [position])
+export default function DataToggle({position, value, onChange}: DataToggleProps) {
+    // every stat column except week and matchup
+    const options = useMemo(() => getColumnsForPosition(position).slice(2), [position]);
+
+    const selectedLabel = options.find((o) => o.key === value)?.label ?? "";
 
     const handleSelectionChange = (selection: Selection) => {
         if (selection === "all") return;
-        const keys = Array.from(selection);
-        if (keys.length === 0) return; // prevent unselection
-
-        const selectedKey = keys[0] as StatKey;
-        setKey(selectedKey);
-        setSelectionKey(selectedKey)
+        const next = Array.from(selection)[0];
+        if (next) onChange(next as StatKey);
     };
 
     return (
@@ -29,8 +28,10 @@ export default function DataToggle({ position, setSelectionKey }: { position: st
             items={options}
             variant={"underlined"}
             color={"secondary"}
-            className="max-w-xs"
-            selectedKeys={new Set([key])}
+            classNames={pickerClassNames}
+            style={pickerWidth(selectedLabel)}
+            selectedKeys={new Set([value])}
+            disallowEmptySelection
             onSelectionChange={handleSelectionChange}
             aria-label={"Data display selection"}
         >
