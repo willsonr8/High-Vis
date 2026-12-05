@@ -74,10 +74,20 @@ div {
   font-family: "Montserrat", "sans-serif";
 }
 
+body {
+  background-color: var(--bg-page);
+  color: var(--text);
+}
+
+/* default text color for page content (follows the theme) */
+.text-body {
+  color: var(--text);
+}
+
 .all-container {
   height: 100%;
   width: 100%;
-  background-color: black;
+  background-color: var(--bg-page);
   min-height: 100vh;
 }
 
@@ -95,14 +105,13 @@ div {
 }
 
 .home-header {
-  display: flex;
+  /* three columns with equal-width sides keep the tabs centered regardless of what the right side contains */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   padding: 8px;
   position: relative;
   gap: 1rem;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: nowrap;
-  flex-direction: row;
   width: 100%;
   height: 100%;
   z-index: 40;
@@ -113,13 +122,9 @@ div {
   font-size: 1rem;
   line-height: 1.5rem;
   white-space: nowrap;
-  align-items:center;
-  flex-wrap:nowrap;
-  flex-direction: row;
-  flex-grow:1;
-  display:flex;
+  align-items: center;
+  display: flex;
   justify-content: flex-start;
-  flex-basis:0;
 }
 
 .title-text {
@@ -163,32 +168,126 @@ div {
   align-items: center;
   flex-wrap: nowrap;
   flex-direction: row;
-  flex-grow: 1;
+  height: 100%;
+}
+
+.navbar-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
   height: 100%;
 }
 
 .social-icons {
   justify-content: flex-end;
-  flex-grow: 1;
   gap: 1rem;
   align-items: center;
   flex-wrap: nowrap;
   flex-direction: row;
   height: 100%;
   display: flex;
-  flex-basis: 0;
-}
-
-.mini-search-form {
-
+  flex-shrink: 0;
 }
 
 .mini-submit-button {
   height: 18px;
   width: 18px;
+  color: white;
+}
+
+/* one pill that is always mounted: closed it is just the round magnifier button; open, the input grows leftward
+   out of it while the magnifier stays pinned at the right edge. */
+.mini-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mini-search-form.is-open {
+  background-color: var(--purple-900);
+  border-color: var(--purple-400);
+}
+
+.mini-search-form.is-open:focus-within {
+  border-color: var(--blue-400);
+  box-shadow: 0 0 0 3px rgba(126, 231, 252, 0.25);
+}
+
+.mini-search {
+  width: 0;
+  padding: 0;
+  opacity: 0;
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 0.875rem;
+  outline: none;
+  transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), padding 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+
+.mini-search-form.is-open .mini-search {
+  width: clamp(150px, 16vw, 230px);
+  padding: 0 4px 0 16px;
+  opacity: 1;
+  transition-delay: 0s, 0s, 0.08s;
+}
+
+.mini-search::placeholder {
+  color: var(--purple-200);
+}
+
+.mini-search-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  transition: background-color 0.2s ease;
+}
+
+.mini-search-form:not(.is-open) .mini-search-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-search, .mini-search-form { transition-duration: 0.01s; }
+}
+
+/* narrow screens: drop the social icons, and let the open search float over the tabs instead of pushing them */
+@media (max-width: 720px) {
+  .global-navbar { padding: 8px 0.75rem; }
+  .social-icons { display: none; }
+  .navbar-right { position: relative; }
+  .mini-search-form.is-open {
+    position: absolute;
+    right: 0;
+    z-index: 2;
+  }
+  .mini-search-form.is-open .mini-search { width: min(60vw, 230px); }
+  .search-dropdown--mini { width: min(320px, calc(100vw - 24px)); }
+}
+
+.primary-search::placeholder {
+  color: var(--text-faint);
+}
+
+.primary-search:focus {
+  border-color: var(--accent);
 }
 
 .primary-search {
+  color: var(--text);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   border-radius: 2rem;
   padding: 9px 2.5rem 9px 2.5rem;
 }
@@ -242,6 +341,185 @@ div {
     padding-bottom: 24px;
 }
 
+.search-field {
+  position: relative;
+  width: 100%;
+}
+
+.search-field__icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-faint);
+}
+
+.primary-search:focus + .search-field__icon {
+  color: var(--accent-text);
+}
+
+.search-error {
+  color: var(--accent-text-soft);
+  text-align: center;
+  font-size: 0.875rem;
+  padding-bottom: 16px;
+}
+
+/*........................... SEARCH DROPDOWN................................ */
+
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background-color: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+  text-align: left;
+}
+
+.search-dropdown--mini {
+  left: auto;
+  right: 0;
+  width: 320px;
+}
+
+.search-dropdown__list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px 0;
+  margin: 0;
+  list-style: none;
+}
+
+.search-dropdown__option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.search-dropdown__option.is-active {
+  background-color: var(--option-active-bg);
+}
+
+.search-dropdown__name {
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-dropdown__meta {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.search-dropdown__inactive {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--chip-text);
+  background-color: var(--chip-bg);
+}
+
+.search-dropdown__option.is-active .search-dropdown__meta {
+  color: var(--option-active-meta);
+}
+
+.search-dropdown__status {
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/*........................... LOADING SPINNER................................ */
+
+.loading-spinner {
+  --spinner-size: 40px;
+  --spinner-thickness: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 24px;
+  color: var(--text-soft);
+}
+
+.loading-spinner--sm { --spinner-size: 18px; --spinner-thickness: 2.5px; }
+.loading-spinner--md { --spinner-size: 40px; --spinner-thickness: 4px; }
+.loading-spinner--lg { --spinner-size: 64px; --spinner-thickness: 6px; }
+
+.loading-spinner--inline {
+  display: inline-flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  width: auto;
+  gap: 10px;
+}
+
+.loading-spinner--page {
+  min-height: 60vh;
+}
+
+/* a gradient arc (purple tail to blue head) masked into a ring, with a rounded cap on the leading edge */
+.loading-spinner__ring {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, transparent 0deg, var(--purple-500) 220deg, var(--blue-500) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--spinner-thickness)), #000 calc(100% - var(--spinner-thickness) + 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--spinner-thickness)), #000 calc(100% - var(--spinner-thickness) + 1px));
+  animation: loading-spinner-rotate 0.9s linear infinite;
+}
+
+.loading-spinner__ring::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--spinner-thickness);
+  height: var(--spinner-thickness);
+  border-radius: 50%;
+  background: var(--blue-500);
+  transform: translateY(-50%);
+}
+
+.loading-spinner__label {
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+
+.loading-spinner--inline .loading-spinner__label {
+  font-size: 0.8125rem;
+}
+
+@keyframes loading-spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* slower rather than stopped, so the page still reads as busy */
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner__ring { animation-duration: 2.4s; }
+}
+
 /*........................... BUTTONS....................................... */
 
 .button-submit {
@@ -259,95 +537,174 @@ div {
 
 /*........................... PLAYER PAGE................................... */
 
-/*PLAYER BIO*/
+/*PLAYER OVERVIEW*/
 .container-1 {
-  background-color: var(--gray-600);
-  min-height: 20vh;
+  background-color: var(--hero-base);
+  border-bottom: 1px solid var(--hero-edge);
+  min-height: clamp(194px, 19vw + 24px, 304px);
   margin: 0 0 36px 0;
-}
-
-.player-bio-container {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 17vw;
-  height: 100%;
 }
 
-.bio-text-container {
-  position: relative;
-  height: 100%;
-  padding-left: 36px;
-  padding-right: 36px;
-  min-height: 260px;
-}
-
-.bio-text-container::before {
-  content: "";
-  position: absolute;
-  left: 16px;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  background: var(--gray-400);
-}
-
-.bio-text-container::after {
-  content: "";
-  position: absolute;
-  right: 16px;
-  top: 16px;
-  bottom: 16px;
-  width: 2px;
-  background: var(--gray-400);
-}
-
-.player-name-container {
-  text-align: center;
-  font-size:36px;
-  padding: 2% 0;
-}
-
-.player-details-container {
-  position: relative;
-  text-align: left;
-  align-items: flex-start;
-  justify-content: center;
+.player-hero {
+  --team-color: var(--purple-600);
   width: 100%;
-  line-height: 2;
-  font-size: 24px;
-
-  column-count: 2;
-  column-gap: 16px;
+  align-self: stretch;
+  display: flex;
+  /* team color glows behind the headshot (left) and the logo (right), over a wash that fades in from both sides */
+  background:
+    radial-gradient(ellipse 45% 130% at 16% 100%, color-mix(in srgb, var(--team-color) var(--hero-glow), transparent), transparent 70%),
+    radial-gradient(ellipse 32% 110% at 86% 50%, color-mix(in srgb, var(--team-color) calc(var(--hero-glow) * 0.7), transparent), transparent 70%),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--team-color) var(--hero-wash), var(--hero-base)) 0%,
+      var(--hero-base) 45%,
+      var(--hero-base) 60%,
+      color-mix(in srgb, var(--team-color) calc(var(--hero-wash) * 0.75), var(--hero-base)) 100%);
 }
 
-.headshot-container {
-  background-color: var(--gray-600);
-  width: 25%;
-  line-height: 0;
+/* the headshot column sets the band height and sits flush on the band's bottom edge; info and logo are centered in
+   the band, so all three line up the same way at every width. */
+.player-hero__inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(16px, 3vw, 48px);
+  padding: 24px clamp(16px, 4vw, 48px) 0;
+}
+
+.player-hero__headshot {
+  height: clamp(170px, 19vw, 280px);
+  aspect-ratio: 1040 / 760; /* espn headshot dimensions */
+  align-self: end;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  height: 100%;
 
   img {
-    max-width: 100%;
-    max-height: 300px;
+    display: block; /* no inline baseline gap under the image */
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    object-position: center bottom;
+    filter: drop-shadow(0 10px 24px var(--hero-image-shadow));
   }
 }
 
-.team-image-container {
-  line-height: 0;
-  width: 25%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.player-hero__headshot-placeholder {
+  height: 88%;
+  aspect-ratio: 3 / 4;
+  border-radius: 50% 50% 0 0;
+  background: linear-gradient(180deg, var(--gray-500), var(--gray-700));
+  opacity: 0.5;
+}
 
-  .logo {
-    max-width: 100%;
-    max-height: 280px;
+.player-hero__info {
+  align-self: center;
+  min-width: 0;
+  padding-bottom: 24px;
+  color: var(--text);
+}
+
+.player-hero__name {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 46px);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.player-hero__subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  font-size: clamp(14px, 1.15vw, 18px);
+  color: var(--text-soft);
+}
+
+.player-hero__dot {
+  color: var(--text-faint);
+}
+
+.player-hero__status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--chip-text);
+  background-color: var(--chip-bg);
+  border: 1px solid var(--chip-border);
+}
+
+.player-hero__injury {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--danger-text);
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+}
+
+.player-hero__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 14px 24px;
+  margin: 20px 0 0;
+  max-width: 640px;
+}
+
+.player-hero__fact {
+  min-width: 0;
+
+  dt {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: clamp(15px, 1.25vw, 19px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.player-hero__logo {
+  align-self: center;
+  height: clamp(110px, 12vw, 190px);
+  aspect-ratio: 4 / 3; /* team logo dimensions */
+  padding-bottom: 24px;
+  box-sizing: content-box;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    filter: drop-shadow(0 6px 18px var(--hero-image-shadow));
+  }
+}
+
+@media (max-width: 720px) {
+  .player-hero__inner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .player-hero__logo {
+    display: none;
+  }
+  .player-hero__headshot {
+    height: 150px;
   }
 }
 
@@ -364,7 +721,7 @@ div {
   .data-table {
     width: 60%;
     border-radius: 12px;
-    background-color: var(--gray-800);
+    background-color: var(--bg-surface);
     padding: 8px;
     .select-container {
       padding: 8px 0;
@@ -378,29 +735,61 @@ div {
       margin-top: 0 !important;
     }
 
-    th:nth-child(1), td:nth-child(1) {
+    /* locked columns: week, then matchup. the matchup column's left offset must equal the week column's width,
+       or it slides under the week column as the table scrolls. */
+    .game-log__week {
       position: sticky;
       left: 0;
       z-index: 20;
-      background-color: var(--gray-800);
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
+      width: var(--game-log-week-width);
+      min-width: var(--game-log-week-width);
+      max-width: var(--game-log-week-width);
+      text-align: center;
+      background-color: var(--bg-surface);
+      border-radius: 0;
     }
 
-    th:nth-child(2), td:nth-child(2) {
+    .game-log__game {
       position: sticky;
-      left: 107px;
+      left: var(--game-log-week-width);
       z-index: 15;
-      background-color: var(--gray-800);
+      min-width: 200px;
+      text-align: left;
+      white-space: nowrap;
+      background-color: var(--bg-surface);
+      border-radius: 0;
+      /* a hairline marks where scrolling columns pass underneath */
+      box-shadow: inset -1px 0 0 var(--border);
+    }
+
+    .game-log__stat {
+      min-width: 96px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* one header band across locked and scrolling columns */
+    th, th.game-log__week, th.game-log__game {
+      color: var(--text-muted);
+      background-color: var(--bg-sunken);
     }
     table {
       border-collapse: separate;
       border-spacing: 0;
-      background-color: var(--gray-800);
+      color: var(--text);
+      background-color: var(--bg-surface);
+    }
+    /* no padding around the scroll area: anything inside it would show scrolling cells left of the locked week column */
+    .game-log__wrapper {
+      --game-log-week-width: 72px;
+      padding: 0;
+      border-radius: 8px;
+      box-shadow: none;
+      background-color: var(--bg-surface);
     }
     .table-row:hover, .table-row:hover td:nth-child(1), .table-row:hover td:nth-child(2) {
-      color: black;
-      background-color: var(--purple-100);
+      color: var(--row-hover-text);
+      background-color: var(--row-hover-bg);
       transition: 0.2s;
       z-index: 30;
     }
@@ -409,6 +798,39 @@ div {
     border-bottom-right-radius: 0;
 }
   }
+}
+
+/* game log rows without a stat line */
+.data-table .table-row--bye td,
+.data-table .table-row--dnp td,
+.data-table .table-row--upcoming td {
+  color: var(--text-muted);
+}
+
+.game-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.participation-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.participation-tag--dnp {
+  color: var(--danger-text);
+  background-color: var(--danger-bg);
+}
+
+.participation-tag--upcoming {
+  color: var(--info-text);
+  background-color: var(--info-bg);
 }
 
 /*PLAYER LINE CHART */
@@ -422,7 +844,460 @@ div {
   .line-chart {
     width: 60%;
     border-radius: 12px;
-    background-color: var(--gray-800);
+    background-color: var(--bg-surface);
     padding: 8px;
+    /* selector on top, chart fills the rest: a 100%-height chart below the selector would overflow the card */
+    display: flex;
+    flex-direction: column;
   }
+
+  .line-chart__plot {
+    flex: 1;
+    min-height: 0;
+  }
+}
+/*EMPTY STATE*/
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 40px 24px;
+  color: var(--text-muted);
+}
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  color: var(--accent-text);
+  background-color: rgba(192, 49, 226, 0.14);
+  border: 1px solid rgba(221, 98, 237, 0.35);
+
+  svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.empty-state--warning .empty-state__icon {
+  color: var(--warning-text);
+  background-color: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.empty-state__title {
+  margin: 4px 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-state__message {
+  margin: 0;
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* route-level: centered in the viewport below the navbar */
+.empty-state--page {
+  min-height: calc(100vh - 160px);
+  justify-content: center;
+  padding: 48px 16px;
+
+  .empty-state__icon {
+    width: 72px;
+    height: 72px;
+
+    svg {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  .empty-state__title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+}
+
+.empty-state__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 500;
+  color: white;
+  background-color: var(--purple-500);
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--purple-400);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.empty-state__button--ghost {
+  background-color: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-soft);
+
+  &:hover {
+    background-color: var(--bg-hover);
+  }
+}
+
+/* line chart tooltip */
+.chart-tooltip {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--bg-sunken);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-elevated);
+  font-size: 0.8125rem;
+}
+
+.chart-tooltip__week {
+  margin: 0 0 2px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.chart-tooltip__value {
+  margin: 0;
+  color: var(--accent-text);
+}
+
+/* shared pickers: season, stat and All Players filters (see shared/selectStyles.ts) */
+.picker {
+  max-width: 100%;
+}
+
+.picker__value {
+  color: var(--text) !important;
+  font-weight: 500;
+}
+
+.picker__chevron {
+  color: var(--accent-text) !important;
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2;
+}
+
+/* search box inside the player-not-found state */
+.empty-state__search {
+  width: min(520px, 100%);
+
+  .primary-search-container {
+    width: 100%;
+    padding-bottom: 12px;
+  }
+
+  .button-submit {
+    width: auto;
+    padding: 8px 28px;
+  }
+
+  .search-dropdown {
+    text-align: left;
+  }
+}
+
+/* the search and the home link stack: the search needs the full row */
+.empty-state--page .empty-state__actions {
+  flex-direction: column;
+}
+
+/* fills its container and centers vertically (e.g. the chart area) */
+.empty-state--fill {
+  height: 100%;
+  justify-content: center;
+  padding-bottom: 64px;
+}
+
+/*........................... THEME TOGGLE................................... */
+
+.theme-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--text);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+  transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    transform: scale(1.06);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.theme-toggle__icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* show the icon for the theme you'd switch to */
+html.dark .theme-toggle__icon--moon,
+html.light .theme-toggle__icon--sun {
+  display: none;
+}
+
+/* player page: everything under the overview band sits on the stats backdrop */
+.all-player-page-container {
+  min-height: calc(100vh - 5rem); /* fill below the navbar so the backdrop reaches the bottom */
+  background-color: var(--bg-stats);
+}
+
+/*........................... ALL PLAYERS.................................... */
+
+.all-players-page-container {
+  min-height: calc(100vh - 5rem);
+  background-color: var(--bg-stats);
+}
+
+.all-players {
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px 48px;
+}
+
+.all-players__card {
+  width: min(1200px, 100%);
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  padding: 16px;
+}
+
+.all-players__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 0 4px 4px;
+}
+
+.all-players__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.all-players__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 20px;
+
+  /* heroui's select wrapper is full width; here the pickers share one row, each sized to its label */
+  > .picker {
+    width: auto;
+  }
+}
+
+/* the season and the eighteen weeks scroll sideways on narrow cards */
+.all-players__tabs {
+  max-width: 100%;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.all-players__tab-list {
+  overflow-x: auto;
+  gap: 4px;
+  padding-bottom: 0;
+}
+
+.all-players__tab {
+  padding: 0 10px;
+  color: var(--text-muted);
+}
+
+.all-players__tab[data-selected="true"] [data-slot="tabContent"],
+.all-players__tab [data-slot="tabContent"][data-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.all-players__tab-cursor {
+  background-color: var(--accent);
+}
+
+.all-players__tab-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* dot after a week that isn't over: blue for upcoming, amber for in progress */
+.all-players__week-status {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.all-players__week-status--upcoming {
+  background-color: var(--info-text);
+}
+
+.all-players__week-status--in_progress {
+  background-color: var(--warning-text);
+}
+
+.all-players__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--warning-text);
+  background-color: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.all-players__pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+/* locked columns: rank, then player. the player column's left offset must equal the rank column's width. */
+.league-table__wrapper {
+  --league-rank-width: 48px;
+  padding: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background-color: var(--bg-surface);
+}
+
+.league-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text);
+  background-color: var(--bg-surface);
+
+  th {
+    color: var(--text-muted);
+    background-color: var(--bg-sunken);
+  }
+
+  td, th {
+    border-radius: 0 !important;
+  }
+
+  .table-row:hover td {
+    color: var(--row-hover-text);
+    background-color: var(--row-hover-bg);
+    transition: 0.2s;
+  }
+
+  .table-row--upcoming td {
+    color: var(--text-muted);
+  }
+}
+
+.league-table__rank {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  width: var(--league-rank-width);
+  min-width: var(--league-rank-width);
+  max-width: var(--league-rank-width);
+  text-align: center;
+  color: var(--text-muted);
+  background-color: var(--bg-surface);
+}
+
+.league-table__player {
+  position: sticky;
+  left: var(--league-rank-width);
+  z-index: 15;
+  min-width: 190px;
+  white-space: nowrap;
+  background-color: var(--bg-surface);
+  box-shadow: inset -1px 0 0 var(--border);
+}
+
+th.league-table__rank, th.league-table__player {
+  background-color: var(--bg-sunken);
+}
+
+.league-table__name {
+  color: inherit;
+  font-weight: 600;
+
+  &:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+  }
+}
+
+.league-table__stat {
+  min-width: 72px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.league-table__points {
+  font-weight: 700;
+}
+
+.league-table__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+}
+
+@media (max-width: 720px) {
+  .all-players { padding: 16px 8px 32px; }
+  .all-players__card { padding: 8px; }
+  .navbar-tabs { gap: 0.75rem; }
+  .navbar-item { font-size: medium; }
 }

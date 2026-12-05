@@ -4,7 +4,7 @@ const HomePage = () => {
     return (
         <div>
             <div className={"home-container"}>
-                <p className={"text-white center"}>
+                <p className={"text-body center"}>
                     Hello World! This is High-Vis, a novel, data-centered fantasy football analytics platform.
                 </p>
             </div>

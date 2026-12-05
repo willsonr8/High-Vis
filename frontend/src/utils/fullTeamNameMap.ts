@@ -20,6 +20,7 @@ const fullTeamNames: Record<string, string> = {
     LV: "Las Vegas Raiders",
     MIA: "Miami Dolphins",
     MIN: "Minnesota Vikings",
+    NE: "New England Patriots",
     NO: "New Orleans Saints",
     NYG: "New York Giants",
     NYJ: "New York Jets",
@@ -29,7 +30,8 @@ const fullTeamNames: Record<string, string> = {
     SF: "San Francisco 49ers",
     TB: "Tampa Bay Buccaneers",
     TEN: "Tennessee Titans",
-    WAS: "Washington Commanders"
+    WAS: "Washington Commanders",
+    WSH: "Washington Commanders", // the api uses WSH; WAS kept as an alias
 };
 
 export function getFullTeamName(teamAbbr: string): string | undefined {

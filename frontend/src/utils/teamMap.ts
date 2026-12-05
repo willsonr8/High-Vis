@@ -20,6 +20,7 @@ const teamMap = {
     LV: "raiders",
     MIA: "dolphins",
     MIN: "vikings",
+    NE: "patriots",
     NO: "saints",
     NYG: "giants",
     NYJ: "jets",
@@ -29,7 +30,8 @@ const teamMap = {
     SF: "49ers",
     TB: "buccaneers",
     TEN: "titans",
-    WAS: "commanders"
+    WAS: "commanders",
+    WSH: "commanders" // the api uses WSH; WAS kept as an alias
 }
 
 type TeamAbbreviation = keyof typeof teamMap;

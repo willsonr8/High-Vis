@@ -1,8 +1,7 @@
-import ordered_set
-
-from backend.constants import CURRENT_SEASON
-from backend.models.Game import PlayerGame
+from backend.models.Game import PlayerGame, encode_game_week
 from backend.server.requests import Server
+import backend.server.player_registry as registry
+from backend.constants import ACTIVE, current_season
 from backend.models.Player import Player
 
 ############################## HELPER FUNCTIONS ##############################
@@ -12,21 +11,27 @@ from backend.models.Player import Player
 #         return
 #     return
 
-def parse_game_week(week: str, last_week: int):
-    if len(week) == 6: # one digit game week
-        encoded_week = week[-1]
-    elif len(week) == 7: # two digit game week
-        encoded_week = week[-2:]
-    else:
-        encoded_week = last_week + 1 # Wild Card, Divisional Round, Conference Round?, Super Bowl, use encoded game week
-    return int(encoded_week)
 ############################## PLAYER TRANSFORMATIONS ##############################
-def get_all_players_transformed():
+def get_player_search_index():
     """
-    fetches all players from the server and transforms them into a list of Player objects.
+    builds a slim, alphabetically sorted player index for client-side search suggestions.
+    the (cached) upstream player list is merged into the running player registry first, so players the upstream list
+    has dropped (practice squad, long-term injury) stay searchable; they are flagged inactive when they also have no
+    recent games. costs at most one upstream call per cache ttl no matter how many clients search.
+    :return: list of {"id", "name", "pos", "team"} dicts (plus "status" for free agents / inactive) sorted by name.
     """
     player_list = Server.get_player_list()
-    return player_list
+    upstream = player_list.get("body") if isinstance(player_list, dict) else None
+    players = registry.merge_upstream_list(upstream if isinstance(upstream, list) else [])
+    index = []
+    for entry in players.values():
+        item = {"id": entry["id"], "name": entry["name"], "pos": entry.get("pos", ""), "team": entry.get("team", "")}
+        status = registry.status(entry)
+        if status != ACTIVE:
+            item["status"] = status
+        index.append(item)
+    index.sort(key=lambda item: item["name"].casefold())
+    return index
 
 def get_player_by_name_transformed(name):
     """
@@ -35,152 +40,166 @@ def get_player_by_name_transformed(name):
     :return: a Player object if found, otherwise None.
     """
     player_data = Server.get_player_info(player_name=name)
-    player = Player(player_data)
-    return player.to_dict()
+    body = player_data.get("body") if isinstance(player_data, dict) else None
+    if not body or isinstance(body, str):
+        return None  # upstream answered with no player (an empty list or an error message)
+    return Player(player_data).to_dict()
+
+class PlayerNotFound(Exception):
+    """the id is malformed, unknown to the registry, or the upstream has no such player."""
+
+
+class UpstreamUnavailable(Exception):
+    """the upstream call failed (network, quota, or an unexpected response), so we can't say whether the player exists."""
+
+
+def is_valid_player_id(player_id) -> bool:
+    """upstream player ids are numeric. anything else, or an id the registry has never seen, is rejected up front so a
+    bad link costs no paid call."""
+    return str(player_id).isdigit() and registry.is_known(str(player_id))
+
 
 def get_player_by_id_transformed(player_id):
     """
     fetches a player by ID from the server and transforms it into a Player object.
 
     :param player_id: the ID of the player to fetch.
-    :return: a Player object if found, otherwise None.
+    :return: the player as a dict.
+    :raises PlayerNotFound: no such player (checked against the registry before any upstream call).
+    :raises UpstreamUnavailable: the upstream call failed or returned something unusable.
     """
-    player_data = Server.get_player_info(player_id=player_id)
-    player = Player(player_data)
-    return player.to_dict()
+    if not is_valid_player_id(player_id):
+        raise PlayerNotFound(player_id)
+    try:
+        player_data = Server.get_player_info(player_id=player_id)
+    except Exception as e:
+        raise UpstreamUnavailable(str(e)) from e
+    body = player_data.get("body") if isinstance(player_data, dict) else None
+    if not player_data or body is None:
+        raise UpstreamUnavailable("empty upstream response")
+    if not (isinstance(body, dict) and body.get("playerID")) and not (isinstance(body, list) and body):
+        raise PlayerNotFound(player_id)  # upstream answered, but with no player (e.g. an error message body)
+    try:
+        return Player(player_data).to_dict()
+    except (KeyError, TypeError, ValueError, IndexError) as e:
+        raise UpstreamUnavailable(f"unexpected player data: {e}") from e
+
+def _player_game_row(game_id, info, player_id, player_name, season, team_id, participation, fantasy_points):
+    """a schedule row for a game the player has no stat line for (bye, did not play, or not yet played)."""
+    row = PlayerGame(game_id, info, {
+        "playerID": player_id,
+        "longName": player_name,
+        "season": season,
+        "teamID": team_id,
+        "teamAbv": info.get("teamAbv"),
+        "fantasyPointsDefault": fantasy_points,
+        "snapCounts": {},
+        "Defense": {},
+        "Receiving": {},
+        "Rushing": {},
+        "Passing": {},
+    })
+    row.participation = participation
+    return row.to_dict()
+
 
 def get_player_game_stats_transformed(player_id, season):
     """
-    fetches player game stats for a specific player and season from the server. includes all games played in the regular
-    season and playoffs. handles bye weeks and injuries by inserting appropriate entries in the game list. handles
-    player trades by iterating through all teams that the player played for in the season.
+    builds a player's week-by-week game log for a season: every regular season and playoff game on the schedule of
+    the team(s) they played for, labeled by participation:
+      - "played":   the player has a stat line for the game
+      - "dnp":      the team played but the player did not (injury, inactive, etc.)
+      - "bye":      the team had no game that week
+      - "upcoming": not completed yet (in-progress seasons)
+    works for completed seasons, the season in progress, and seasons where the player has no games yet. traded
+    players are followed across teams by date.
+
+    upstream cost: 1 games call + 1 schedule call per team (+1 player info call only when the player has no games),
+    all served from the response cache on repeat views.
 
     :param player_id: the ID of the player to fetch stats for.
     :param season: the season year for which to fetch the stats.
-    :return: a Player object with stats if found, otherwise None.
+    :return: {"games": [...], "playerId": str, "season": str}
     """
-    if int(season) == CURRENT_SEASON:
-        player_info_response = Server.get_player_info(player_id=player_id)
-        team_id = player_info_response["body"].get("teamID")
-        team_schedule_response = Server.get_nfl_team_schedule(team_id, season)
-        for game in team_schedule_response["body"]["schedule"]:
-            game["season"] = season
-            game["stats"]= {
-                "playerId": player_id,
-                "playerName": player_info_response["body"].get("longName"),
-                "fantasyPoints": {
-                    "PPR": None,
-                    "halfPPR": None,
-                    "standard": None
-                },
-                "snapCount": {},
-                "stats": {
-                    "defensiveStats": {},
-                    "receivingStats": {},
-                    "rushingStats": {},
-                    "passingStats": {}
-                }
-            }
-        return {"games": team_schedule_response["body"]["schedule"], "playerId": player_id, "season": season}
+    season = int(season)
+    empty = {"games": [], "playerId": player_id, "season": str(season)}
 
-    # 1. fetches game data for all games that a player PLAYED IN (bye weeks and injuries are not included)
-    response = Server.get_nfl_games_and_stats_for_player(player_id=player_id, season_year=season)
+    # 1. games the player has a stat line for. a season with no games yet may come back empty or as an api error.
+    try:
+        response = Server.get_nfl_games_and_stats_for_player(player_id=player_id, season_year=season)
+    except Exception as e:
+        print(f"no game stats for player {player_id} in {season}: {e}")
+        response = {}
+    body = response.get("body") if isinstance(response, dict) else None
+    played = {game_id: PlayerGame(game_id, {}, stats) for game_id, stats in body.items()} if isinstance(body, dict) else {}
+    chronological = sorted(played.values(), key=lambda g: g.game_id)  # game ids start with yyyymmdd
 
-    # 2. transforms the fetched data into a Player object. extracts all team ids that the player played for in the season
-    game_dict = response["body"]
-    rev_player_games = []
-    all_team_ids = ordered_set.OrderedSet()
-    for game_id, stats in game_dict.items():  # this does yield reversed order of games, so the first game is the most recent
-        game = PlayerGame(game_id, {}, stats)  # uses special constructor to intake dict as value
-        rev_player_games.append(game)
-        all_team_ids.add(game.team_id)  # the first id in the list is the most recent team played for by the player
+    # 2. which team the player was on over time: (first game date, team id) spans, in order
+    spans = []
+    for game in chronological:
+        if game.team_id and (not spans or spans[-1][1] != game.team_id):
+            spans.append((game.game_id[:8], game.team_id))
+    player_name = chronological[0].player_name if chronological else None
 
-    # at this point, rev_player_games is a list of PlayerGame objects, each representing a game played by player
-    # 3. extract player_name from the first game in the list
+    if not spans:
+        # no stat lines this season. a past season is simply "no games" (an old team's schedule would be wrong, and
+        # costs calls). for the current season, a rostered player gets his current team's schedule (season not
+        # started, rookie, injured); a free agent is unsigned. the info request shares its cache entry with the
+        # player page's bio request.
+        if season < current_season():
+            return {**empty, "emptyReason": "no_games"}
+        info = Server.get_player_info(player_id=player_id).get("body") or {}
+        if isinstance(info, list):
+            info = info[0] if info else {}
+        if str(info.get("isFreeAgent")) == "True":
+            return {**empty, "emptyReason": "unsigned"}
+        if not info.get("teamID"):
+            return {**empty, "emptyReason": "no_games"}
+        spans = [("00000000", info.get("teamID"))]
+        player_name = info.get("longName")
 
-    player_name = rev_player_games[0].player_name if rev_player_games else None
+    def team_on(date: str) -> str:
+        team = spans[0][1]
+        for start, team_id in spans:
+            if start <= date:
+                team = team_id
+        return team
 
-    # 4. fetches the team schedule for all given team_ids and season
-    all_team_games = dict()
-    for team_id in all_team_ids:
-        team_games = (Server.get_nfl_team_schedule(team_id, season))["body"]["schedule"]
-        all_team_games[team_id] = team_games
+    # 3. the schedule of each team, restricted to the dates the player belonged to it
+    timeline = []
+    for team_id in dict.fromkeys(team_id for _, team_id in spans):
+        schedule = (Server.get_nfl_team_schedule(team_id, season).get("body") or {}).get("schedule") or []
+        for game in schedule:
+            game_id = game.get("gameID", "")
+            if game.get("seasonType") == "Preseason" or team_on(game_id[:8]) != team_id:
+                continue
+            timeline.append((game_id, team_id, game))
+    timeline.sort(key=lambda entry: entry[0])
 
-    player_games: list[PlayerGame] = rev_player_games[::-1] # copies the player games in reverse order to maintain the order of games as they were played
-
-    json_games = []
-
-    player_game_count = 0  # essentially a pointer for the player games
-
-    last_week = 0  # necessary to track the last week played to determine bye weeks
-
-    # 4. iterates through the team games and compares them with the player games to determine if a bye week or injury occurred
-    team_id = all_team_ids[-1]  # starts with the first team that a player played for in the season which is at the end of the list
-    team_games = all_team_games[all_team_ids[-1]]
-
-    idx = 0
-    team_game_number = len(team_games)
-    while idx < team_game_number:
-        game = team_games[idx]
-
-        if team_id != player_games[player_game_count].team_id:  # indicates that a player has been traded
-            # updates iteration variables to reflect the new team
-            team_id = player_games[player_game_count].team_id
-            team_games = all_team_games[team_id]
-            team_game_number = len(team_games)
-            continue
-
-        encoded_game_week: int = parse_game_week(game.get("gameWeek"), last_week)
-
-        if encoded_game_week - last_week > 1:
-            # if this condition is met, it means there was a bye week
-            json_games.append(PlayerGame("Bye", {"gameWeek": f"{last_week + 1}", "encodedGameWeek": last_week + 1},{
-                "playerID": player_id,
-                "longName": player_name,
-                "season": season,
-                "teamID": team_id,
-                "teamAbv": None,
-                "fantasyPointsDefault": {},
-                "snapCounts": {},
-                "Defense": {},
-                "Receiving": {},
-                "Rushing": {},
-                "Passing": {}
-            }).to_dict())
-        if game.get("gameID") != player_games[player_game_count].game_id:
-            # if this condition is met, it means the player did not play in this game (injury or otherwise)
-            json_games.append(PlayerGame(game.get("gameID"), game, {
-                "playerID": player_id,
-                "longName": player_name,
-                "season": season,
-                "teamID": team_id,
-                "teamAbv": game.get("teamAbv"),
-                "fantasyPointsDefault": {"standard": 0,
-                                         "PPR": 0,
-                                         "halfPPR": 0},
-                "snapCounts": {},
-                "Defense": {},
-                "Receiving": {},
-                "Rushing": {},
-                "Passing": {}
-            }).to_dict())
+    # 4. one row per schedule game, with bye rows filling regular season gaps
+    rows = []
+    last_week = 0
+    for game_id, team_id, game in timeline:
+        week = encode_game_week(game.get("gameWeek"), game.get("seasonType"))
+        if game.get("seasonType") == "Regular Season" and week - last_week > 1:
+            for bye_week in range(last_week + 1, week):
+                rows.append(_player_game_row("Bye", {"gameWeek": str(bye_week)}, player_id, player_name, season,
+                                             team_id, "bye", {}))
+        if game_id in played:
+            player_game = played[game_id]
+            player_game.load_data(game)
+            rows.append(player_game.to_dict())
+        elif game.get("gameStatus") == "Completed":
+            rows.append(_player_game_row(game_id, game, player_id, player_name, season, team_id, "dnp",
+                                         {"standard": 0, "PPR": 0, "halfPPR": 0}))
         else:
-            # if this condition is met, it means the player played in this game
-            player_games[player_game_count].load_data(game)
-            json_games.append(player_games[player_game_count].to_dict())
-            player_game_count += 1
-        last_week = encoded_game_week
-        idx += 1
+            rows.append(_player_game_row(game_id, game, player_id, player_name, season, team_id, "upcoming", {}))
+        last_week = max(last_week, week)
 
-    game_idx = 0
-    while game_idx < len(json_games):  # deletes pre-season games, must be done after load
-        game = json_games[0]
-        if game.get("seasonType") == "Preseason":
-            json_games.pop(0)
-            game_idx += 1
-        else:
-            break
-    return {"games": json_games, "playerId": player_id, "season": season}
+    result = {"games": rows, "playerId": player_id, "season": str(season)}
+    if not rows:
+        result["emptyReason"] = "no_schedule"
+    return result
 
 ############################### TEAM TRANSFORMATIONS ###############################
 

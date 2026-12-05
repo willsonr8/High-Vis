@@ -1,3 +1,26 @@
+import re
+
+POSTSEASON_WEEKS = {"Wild Card": 19, "Divisional Round": 20, "Conference Championship": 21, "Super Bowl": 22}
+
+
+def encode_game_week(game_week, season_type=None) -> int:
+    """
+    maps an api week label to an int so weeks sort and chart numerically: "Week 7" -> 7, a bare "12" (bye rows) -> 12,
+    playoff rounds -> 19-22, preseason -> 0. always returns an int.
+    """
+    if not game_week:
+        return 0
+    label = str(game_week)
+    if season_type == "Preseason" or label.startswith("Preseason"):
+        return 0
+    if label in POSTSEASON_WEEKS:
+        return POSTSEASON_WEEKS[label]
+    if label.startswith("Conference"):
+        return POSTSEASON_WEEKS["Conference Championship"]
+    match = re.search(r"(\d+)\s*$", label)
+    return int(match.group(1)) if match else 0
+
+
 class Game:
     def __init__(self, game_id: str, info: dict):
         self.game_id = game_id
@@ -65,23 +88,7 @@ class Game:
             raise ValueError(f"Unknown season type: {self.season_type}")
 
     def load_encoded_game_week(self):
-        if len(self.game_week) == 6:  # one digit game week
-            self.encoded_game_week = self.game_week[-1]
-        elif len(self.game_week) == 7:  # two digit game week
-            self.encoded_game_week = self.game_week[-2:]
-        elif self.game_week == "Wild Card":
-            self.encoded_game_week = 19
-        elif self.game_week == "Divisional Round":
-            self.encoded_game_week = 20
-        elif self.game_week == "Conference Championship":
-            self.encoded_game_week = 21
-        elif self.game_week == "Super Bowl":
-            self.encoded_game_week = 22
-        else:
-            self.encoded_game_week = 0
-        return
-
-
+        self.encoded_game_week = encode_game_week(self.game_week, self.season_type)
 
     def to_dict(self):
         return {
@@ -117,6 +124,8 @@ class PlayerGame(Game):
         }
         self.fantasy_points = stats.get("fantasyPointsDefault", {})
         self.snap_count = stats.get("snapCounts", {})
+        # "played" | "dnp" (team played, player did not) | "bye" | "upcoming" (not yet completed)
+        self.participation = "played"
 
     def to_dict(self):
         super_dict = super().to_dict()
@@ -132,4 +141,5 @@ class PlayerGame(Game):
             "fantasyPoints": self.fantasy_points,
             "snapCount": self.snap_count
         }
+        super_dict["participation"] = self.participation
         return super_dict

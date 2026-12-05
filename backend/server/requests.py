@@ -5,16 +5,22 @@ import urllib.request
 import urllib.error
 from dotenv import load_dotenv
 import backend.server.fantasy_values as fv
+import backend.server.cache as api_cache
 
 ################################## UTILITY FUNCTIONS ################################
+# local debug dumps of the latest upstream response per call (gitignored). anchored to the backend folder so it works
+# no matter which directory the server is started from.
+JSON_DUMP_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "json")
+
 def send_to_json(data, file):
     """
     utility function to save data to a JSON file.
     :param data: the data to be saved.
     :param file: the name of the file where data will be saved. it will be saved in the JSON folder.
     """
-    with open(f"json/{file}", 'w', encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
+    os.makedirs(JSON_DUMP_DIR, exist_ok=True)  # untracked folder: absent on a fresh clone
+    with open(os.path.join(JSON_DUMP_DIR, file), 'w', encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
 
 class Server:
 
@@ -65,6 +71,11 @@ class Server:
         :param endpoint: the API endpoint to which the request is made.
         :return: python dictionary containing the parsed JSON response.
         """
+        # serve from cache when possible: every upstream call is billed.
+        cached = api_cache.get(endpoint)
+        if cached is not None:
+            return cached
+
         url = f"https://{cls.get_url()}{endpoint}"
 
         try:
@@ -79,6 +90,9 @@ class Server:
         send_to_json(parsed_data, f"{file_name}")
         if parsed_data.get("error"):
             raise Exception(parsed_data["error"])
+        # only cache successful responses so a transient upstream failure isn't pinned.
+        if parsed_data.get("statusCode", 200) == 200:
+            api_cache.set(endpoint, parsed_data)
         return parsed_data
 
     ############################## TEAM API CALLS ##############################
@@ -165,31 +179,24 @@ class Server:
         return data
 
     @classmethod
-    def get_fantasy_point_projections(cls, week=None, player_id=None, team_id=None, archive_year=None, fantasy_stat_values: dict = fv.PPR_SCORING):  # no API method (server function only)
-        # TODO: check that I can just pass None for the params
-        # TODO: check functionality, IDK if this works, and the copilot wrote the params function
-        # TODO: check to see if this function uses IDP data
-        # honestly the api response itself is jacked up. i am not sure how to properly use this. currently only returns 2024 projections for a player, 2025 may not be ready yet.
+    def get_fantasy_point_projections(cls, week=None, player_id=None, team_id=None, archive_season=None, fantasy_stat_values: dict = fv.PPR_SCORING):  # no API method (server function only)
         """
-        fetches fantasy point projections for a specific player or team from the server. player_id, team_id
-        and archive_year cannot be used together. player_id overrides team_id and week. team_id overrides week.
-        archive year does not work with player_id or team_id. to use team_id, player_id must be empty.
-        :param week: the week of the season for which to fetch the schedule. (options = 1-18 (reg), 19-22 (post), or "season") (optional)
+        fetches fantasy point projections from the server. player_id overrides team_id and week; team_id overrides week.
+        archive_season does not work with player_id or team_id. a week request returns every projected player for that
+        week under body.playerProjections (keyed by player id).
+        :param week: the week of the season (options = 1-18 (reg), 19-22 (post), or "season") (optional).
         :param player_id: the ID of the player for whom to fetch projections (optional).
         :param team_id: the ID of the team for which to fetch projections (optional).
-        :param archive_year: the year for which to fetch projections (optional).
-        :param fantasy_stat_values: a dictionary containing the scoring values for various fantasy stats (default is PPR scoring).
+        :param archive_season: the season for which to fetch archived projections (optional).
+        :param fantasy_stat_values: the scoring values used for the custom fantasyPoints field (default is PPR scoring).
         :return: a dictionary containing the fantasy point projections.
         """
-        if week is None and player_id is None and team_id is None and archive_year is None:
-            raise ValueError("At least one of week, player_id, team_id, or archive_year must be provided.")
+        if week is None and player_id is None and team_id is None and archive_season is None:
+            raise ValueError("At least one of week, player_id, team_id, or archive_season must be provided.")
+        filters = {"week": week, "playerID": player_id, "teamID": team_id, "archiveSeason": archive_season}
+        query = '&'.join(f"{k}={v}" for k, v in filters.items() if v is not None)
         params = '&'.join(f"{k}={v}" for k, v in fantasy_stat_values.items())
-        endpoint = (f"/getNFLProjections?"
-                    f"week={week}&"
-                    f"playerId={player_id}&"
-                    f"teamId={team_id}&"
-                    f"archiveYear={archive_year}"
-                    f"{params}")
+        endpoint = f"/getNFLProjections?{query}&{params}"
         data: dict = cls.make_request(endpoint)
         return data
 
@@ -295,22 +302,21 @@ class Server:
     ############################## GAME API CALLS ##############################
 
     @classmethod
-    def get_nfl_game_box_score(cls, game_id=None, play_by_play=True, fantasy_points=True, fantasy_stat_values: dict = fv.IDP_PPR_SCORING):  # no API method (server function only)
-        # this function is pertinent because you will know the game ID of each game that an individual player plays in.
-        # therefore, you can simply parse through the play by play of each game to find the actual plays they were involved in.
-        # this may also be useful for displaying target share in certain areas of the field.
+    def get_nfl_game_box_score(cls, game_id=None, play_by_play=False, fantasy_points=True, fantasy_stat_values: dict = fv.PPR_SCORING):  # no API method (server function only)
         """
-        fetches the box score for a specific NFL game from the server.
+        fetches the box score for a specific NFL game from the server: every player's stat line for the game under
+        body.playerStats (keyed by player id), with fantasyPointsDefault (standard / PPR / halfPPR) when fantasy_points
+        is set. play-by-play makes the response many times larger, so it is off unless asked for.
         :param game_id: the ID of the game for which to fetch the box score.
-        :param play_by_play: whether to include play-by-play data in the response (default is True).
+        :param play_by_play: whether to include play-by-play data in the response (default is False).
         :param fantasy_points: whether to include fantasy points in the response (default is True).
-        :param fantasy_stat_values: a dictionary containing the fantasy point projections. this function uses IDP data.
+        :param fantasy_stat_values: the scoring values used for the custom fantasyPoints field (default is PPR scoring).
         :return: a dictionary containing the game box score.
         """
         if not game_id:
             raise ValueError("game_id must be provided to fetch the box score.")
         params = '&'.join(f"{k}={v}" for k, v in fantasy_stat_values.items())
-        endpoint = f"/getNFLGameBoxScore?gameID={game_id}&playByPlay={play_by_play}&fantasyPoints={fantasy_points}{params}"
+        endpoint = f"/getNFLBoxScore?gameID={game_id}&playByPlay={play_by_play}&fantasyPoints={fantasy_points}&{params}"
         data: dict = cls.make_request(endpoint)
         return data
 
