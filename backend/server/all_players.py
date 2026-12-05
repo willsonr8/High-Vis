@@ -42,7 +42,11 @@ STAT_FIELDS = {
 }
 POINT_FIELDS = {"ppr": "PPR", "halfPpr": "halfPPR", "standard": "standard"}
 
-COMPLETED = "Completed"
+# the schedule marks finished games "Final" or "Final/OT" ("Completed" is accepted too)
+def _is_final(game: dict) -> bool:
+    status = str(game.get("gameStatus") or "")
+    return status.startswith("Final") or status == "Completed"
+
 
 _lines_lock = threading.Lock()
 _lines_by_game: dict[str, list[dict]] = {}  # completed game id -> parsed stat lines (immutable, so kept in memory)
@@ -100,7 +104,7 @@ def _season_schedule(season: int) -> dict[int, list[dict]]:
 
 def _week_status(games: list[dict]) -> str:
     """completed (every game final), upcoming (none final) or in_progress."""
-    completed = sum(1 for g in games if g.get("gameStatus") == COMPLETED)
+    completed = sum(1 for g in games if _is_final(g))
     if completed == len(games):
         return "completed"
     return "upcoming" if completed == 0 else "in_progress"
@@ -189,7 +193,7 @@ def _fetch_lines(game_id: str) -> list[dict] | None:
 
 def _completed_game_lines(games: list[dict]) -> tuple[dict[str, list[dict]], int]:
     """stat lines for the completed games among `games`: ({game id: lines}, number of games that failed to load)."""
-    game_ids = [g["gameID"] for g in games if g.get("gameStatus") == COMPLETED]
+    game_ids = [g["gameID"] for g in games if _is_final(g)]
     with _lines_lock:
         found = {gid: _lines_by_game[gid] for gid in game_ids if gid in _lines_by_game}
     missing = [gid for gid in game_ids if gid not in found]
@@ -244,7 +248,7 @@ def get_week(season, week) -> dict:
     games = schedule.get(week, [])
     status = _week_status(games) if games else "no_games"
     lines_by_game, failed = _completed_game_lines(games)
-    pending = [g for g in games if g.get("gameStatus") != COMPLETED]
+    pending = [g for g in games if not _is_final(g)]
     projections = _week_projections(season, week) if pending else {}
 
     rows = []
