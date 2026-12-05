@@ -14,12 +14,13 @@
 | Path | Role |
 |---|---|
 | `app.py` | app factory; blueprints `/player`, `/team`; dev server on :5000 |
-| `api/players.py` | routes: `/player/search_index`, `/player/id/<id>`, `/player/id/<id>/player_stats/<year>`, `/player/name/<name>` (legacy links), `/player/all_players` |
+| `api/players.py` | routes: `/player/search_index`, `/player/id/<id>`, `/player/id/<id>/player_stats/<year>`, `/player/name/<name>` (legacy links), `/player/all_players/<season>` and `/player/all_players/<season>/week/<week>` (All Players page) |
 | `api/teams.py` | `/team/all_teams/<season>`, `/team/team_id/<id>/<season>/schedule` |
 | `server/requests.py` | `Server`: every upstream call. `make_request` checks the cache, calls RapidAPI (host `DOMAIN`, key `DOMAIN_KEY` from `.env`), caches 200s, and dumps the latest response per method to `backend/json/` (gitignored debug output) |
 | `server/cache.py` | disk response cache (`backend/.cache`, cachelib), per-endpoint TTLs |
 | `server/transformer.py` | shapes upstream data for the routes: search index, player by id (404/502 via `PlayerNotFound` / `UpstreamUnavailable`), and the season game log |
 | `server/player_registry.py` | running list of every player ever seen (below) |
+| `server/all_players.py` | All Players page: league-wide week and season tables from the season schedule (1 call), one box score per completed game, and weekly projections for weeks not yet over. Parsed box scores are also kept in memory |
 | `models/Player.py`, `models/Game.py` | upstream records to dicts; `encode_game_week` (preseason 0, weeks 1-18, playoffs WC 19, DIV 20, CONF 21, SB 22) |
 | `constants.py` | season rules, `player_seasons`, `player_status` |
 
@@ -38,7 +39,8 @@ The game log (`get_player_game_stats_transformed`) costs 1 games call + 1 schedu
 | `api/playerIndex.ts` | search index: fetched once, kept in localStorage for 24h, filtered locally. **Bump `INDEX_VERSION`** whenever the index shape or contents change |
 | `components/Search.tsx` | homepage search and navbar `MiniSearch`, sharing `usePlayerSearch` |
 | `components/player_name/` | player page: `PlayerHeader` (overview), `NewTable` (game log), `LineChart`, pickers |
-| `components/shared/` | `LoadingSpinner`, `EmptyState`, `ThemeToggle` |
+| `app/all-players/page.tsx`, `components/all_players/` | All Players page: season and week sub tabs, position and team filters, ranked table (`LeagueTable`). Types in `interfaces/allPlayers.ts` |
+| `components/shared/` | `LoadingSpinner`, `EmptyState`, `ThemeToggle`, `PickerSelect` (+ `selectStyles.ts`) |
 | `interfaces/` | `playerInfo.ts`, `playerStats.ts` |
 | `utils/` | `season.ts`, team name/slug/color maps (include both `WSH` and `WAS`) |
 | `styles/constants.css` | palette plus theme tokens; `globals.css` component styles |
@@ -48,8 +50,8 @@ Team logos are `public/team_logos/<slug>-logo.png`; `nfl-logo.png` is used for p
 ## Caching
 
 - **Backend:** `make_request` returns cached responses before any network call. Keys are the exact endpoint strings,
-  so build requests through the existing `Server` methods. TTLs: player list 1 day, most others 12h, default 1h,
-  completed seasons 30 days. Only successful responses are cached. Entries survive Flask reloads.
+  so build requests through the existing `Server` methods. TTLs: player list 1 day, most others 12h, season schedule
+  (`getNFLGamesForWeek`) 1h, box scores (only fetched for completed games) 30 days, default 1h, completed seasons 30 days. Only successful responses are cached. Entries survive Flask reloads.
 - **Browser:** the search index response is sent with `Cache-Control: max-age=86400` (only when non-empty) and kept
   in localStorage; the player page keeps each loaded season in state, so switching back costs nothing.
 - **Checking whether something is cached** (free): `scripts/cache_lookup.py <player_id> [season ...]`.

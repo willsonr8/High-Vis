@@ -1,5 +1,6 @@
 import axios from "axios";
 import {PlayerInfoProp} from "@/interfaces/playerInfo";
+import {SeasonView, WeekView} from "@/interfaces/allPlayers";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -41,12 +42,23 @@ export const getFantasyPlayerStats = async (playerID: string, year: string) => {
     }
 };
 
-export const getAllPlayers = async () => {
+/** an All Players view: the data, or a failure worth retrying. */
+export type LeagueLookup<T> = { status: "ok"; data: T } | { status: "error" };
+
+async function lookupLeague<T>(url: string, kind: string): Promise<LeagueLookup<T>> {
     try {
-        const response = await axios.get(`${API_URL}/player/all_players`);
-        return response.data;
+        const response = await axios.get(url);
+        return {status: "ok", data: {...response.data, kind} as T};
     } catch (error) {
         console.warn("Failed to get all players", error);
-        return null;
+        return {status: "error"};
     }
-};
+}
+
+/** regular season totals for every fantasy-relevant player, ranked by PPR points. */
+export const getAllPlayersSeason = (season: number) =>
+    lookupLeague<SeasonView>(`${API_URL}/player/all_players/${season}`, "season");
+
+/** one week: actual stats for finished games, projections for the rest. */
+export const getAllPlayersWeek = (season: number, week: number) =>
+    lookupLeague<WeekView>(`${API_URL}/player/all_players/${season}/week/${week}`, "week");

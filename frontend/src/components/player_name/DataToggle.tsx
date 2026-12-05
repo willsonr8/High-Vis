@@ -1,6 +1,6 @@
 import React, {useMemo} from "react";
 import {Select, SelectItem, Selection} from "@heroui/react";
-import {pickerClassNames, pickerWidth} from "@/components/player_name/selectStyles";
+import {pickerClassNames, pickerWidth} from "@/components/shared/selectStyles";
 import {getColumnsForPosition, StatKey} from "@/components/player_name/NewTable";
 
 interface DataToggleProps {

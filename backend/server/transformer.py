@@ -12,13 +12,6 @@ from backend.models.Player import Player
 #     return
 
 ############################## PLAYER TRANSFORMATIONS ##############################
-def get_all_players_transformed():
-    """
-    fetches all players from the server and transforms them into a list of Player objects.
-    """
-    player_list = Server.get_player_list()
-    return player_list
-
 def get_player_search_index():
     """
     builds a slim, alphabetically sorted player index for client-side search suggestions.

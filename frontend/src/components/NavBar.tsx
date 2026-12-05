@@ -8,8 +8,12 @@ import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {MiniSearch} from "@/components/Search";
 
 function NavBar() {
+    const pathname = usePathname();
     // the homepage has its own primary search bar, so the navbar search is only shown elsewhere
-    const showMiniSearch = usePathname() !== "/";
+    const showMiniSearch = pathname !== "/";
+    // player pages are reached from the search, so they keep the search tab lit
+    const activeTab = pathname?.startsWith("/all-players") ? "all-players" : pathname === "/" || pathname?.startsWith("/players") ? "search" : null;
+    const tabClass = (tab: string) => `navbar-item${activeTab === tab ? " active" : ""}`;
 
     return (
             <nav className={"global-navbar"}>
@@ -18,7 +22,8 @@ function NavBar() {
                         <p className={"title-text"}>{"BEACON"}</p>
                     </div>
                     <ul className={"navbar-tabs"}>
-                        <li className={"navbar-item active"}><a href={"/"}>Player Search</a></li>
+                        <li className={tabClass("search")}><Link href={"/"}>Player Search</Link></li>
+                        <li className={tabClass("all-players")}><Link href={"/all-players"}>All Players</Link></li>
                         <li className={"navbar-item"}><a href={"#"}>About Us</a></li>
                     </ul>
                     <div className={"navbar-right"}>

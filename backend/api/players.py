@@ -3,6 +3,7 @@ import json
 from flask import Blueprint, Response, jsonify
 
 import backend.server.transformer as tf
+import backend.server.all_players as all_players
 # from ..app import cache
 
 player_bp = Blueprint('player', __name__)
@@ -20,11 +21,26 @@ def test():
 
 ############################## PLAYER ROUTES ##############################
 
-@player_bp.route('/all_players', methods=['GET'])
-def get_all_players():
-    # This is a placeholder for the actual implementation
-    player_list = tf.get_all_players_transformed()
-    return jsonify(player_list)
+@player_bp.route('/all_players/<season>', methods=['GET'])
+def get_all_players_season(season):
+    # regular season totals for the All Players page, ranked by PPR points
+    return _all_players_response(lambda: all_players.get_season(season))
+
+@player_bp.route('/all_players/<season>/week/<week>', methods=['GET'])
+def get_all_players_week(season, week):
+    # one week for the All Players page: actual stats for finished games, projections for the rest
+    return _all_players_response(lambda: all_players.get_week(season, week))
+
+def _all_players_response(build):
+    try:
+        data = build()
+    except all_players.InvalidRequest:
+        return jsonify({"players": [], "error": "not_found"}), 404
+    except all_players.UpstreamUnavailable as e:
+        print(f"all players: upstream unavailable: {e}")
+        return jsonify({"players": [], "error": "upstream_unavailable"}), 502
+    # compact separators: a season is ~600 rows, and debug-mode jsonify pretty-prints
+    return Response(json.dumps(data, separators=(",", ":"), ensure_ascii=False), mimetype="application/json")
 
 @player_bp.route('/search_index', methods=['GET'])
 def get_player_search_index():

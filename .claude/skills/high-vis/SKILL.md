@@ -41,7 +41,7 @@ sync when either changes; avoid new `any`.
 **Reuse components.** Check `src/components/shared/` first: `LoadingSpinner` (all loading states), `EmptyState` (icon +
 message for empty, not-found and error states), `ThemeToggle`. When building something new, consider whether it
 generalizes; if so, put it in `shared/`. Small shared helpers can sit next to their consumers (e.g.
-`player_name/selectStyles.ts` for both pickers).
+`shared/selectStyles.ts`, used by `shared/PickerSelect`).
 
 **Comments.** Keep them short and about what the code does or why it is shaped that way. No notes to yourself, no
 change logs, no restating the code.

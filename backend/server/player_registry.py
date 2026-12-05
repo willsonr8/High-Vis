@@ -112,3 +112,9 @@ def is_known(player_id: str) -> bool:
 def status(entry: dict) -> str:
     """active / free_agent / inactive for a registry entry (see constants.player_status)."""
     return player_status("True" if entry.get("isFreeAgent") else "False", entry.get("lastGamePlayed"))
+
+
+def get(player_id: str) -> dict | None:
+    """the registry entry for a player id (name, pos, team, ...), or None if unknown."""
+    with _lock:
+        return _load().get(str(player_id))

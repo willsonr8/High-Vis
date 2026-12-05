@@ -1,7 +1,7 @@
 import {CSSProperties} from "react";
 
 /**
- * shared look for the season and stat pickers. the trigger is sized to the selected label (see pickerWidth) instead
+ * shared look for the pickers (season, stat, and the All Players filters). the trigger is sized to the selected label (see pickerWidth) instead
  * of stretching across the card, so the chevron sits right next to the text, and the chevron is bright enough to read
  * on the dark card.
  */

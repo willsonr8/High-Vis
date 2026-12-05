@@ -24,6 +24,11 @@ ENDPOINT_TTLS = {
     "/getNFLTeams": 12 * HOUR,
     "/getNFLTeamRoster": 12 * HOUR,
     "/getNFLDepthCharts": 12 * HOUR,
+    "/getNFLProjections": 12 * HOUR,
+    # a season's schedule: game statuses change on game days, so it is kept short while the season is in progress
+    "/getNFLGamesForWeek": HOUR,
+    # box scores are only requested for completed games, so they change only with rare stat corrections
+    "/getNFLBoxScore": 30 * DAY,
 }
 DEFAULT_TTL = int(os.environ.get("API_CACHE_DEFAULT_TTL", HOUR))
 # completed seasons never change, so per-season data (game logs, schedules) can be kept far longer.

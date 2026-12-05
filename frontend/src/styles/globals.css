@@ -985,7 +985,7 @@ body {
   color: var(--accent-text);
 }
 
-/* season and stat pickers (see player_name/selectStyles.ts) */
+/* shared pickers: season, stat and All Players filters (see shared/selectStyles.ts) */
 .picker {
   max-width: 100%;
 }
@@ -1077,4 +1077,227 @@ html.light .theme-toggle__icon--sun {
 .all-player-page-container {
   min-height: calc(100vh - 5rem); /* fill below the navbar so the backdrop reaches the bottom */
   background-color: var(--bg-stats);
+}
+
+/*........................... ALL PLAYERS.................................... */
+
+.all-players-page-container {
+  min-height: calc(100vh - 5rem);
+  background-color: var(--bg-stats);
+}
+
+.all-players {
+  display: flex;
+  justify-content: center;
+  padding: 32px 16px 48px;
+}
+
+.all-players__card {
+  width: min(1200px, 100%);
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  padding: 16px;
+}
+
+.all-players__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 0 4px 4px;
+}
+
+.all-players__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.all-players__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 20px;
+
+  /* heroui's select wrapper is full width; here the pickers share one row, each sized to its label */
+  > .picker {
+    width: auto;
+  }
+}
+
+/* the season and the eighteen weeks scroll sideways on narrow cards */
+.all-players__tabs {
+  max-width: 100%;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.all-players__tab-list {
+  overflow-x: auto;
+  gap: 4px;
+  padding-bottom: 0;
+}
+
+.all-players__tab {
+  padding: 0 10px;
+  color: var(--text-muted);
+}
+
+.all-players__tab[data-selected="true"] [data-slot="tabContent"],
+.all-players__tab [data-slot="tabContent"][data-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.all-players__tab-cursor {
+  background-color: var(--accent);
+}
+
+.all-players__tab-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* dot after a week that isn't over: blue for upcoming, amber for in progress */
+.all-players__week-status {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.all-players__week-status--upcoming {
+  background-color: var(--info-text);
+}
+
+.all-players__week-status--in_progress {
+  background-color: var(--warning-text);
+}
+
+.all-players__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--warning-text);
+  background-color: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+}
+
+.all-players__pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+/* locked columns: rank, then player. the player column's left offset must equal the rank column's width. */
+.league-table__wrapper {
+  --league-rank-width: 48px;
+  padding: 0;
+  border-radius: 8px;
+  box-shadow: none;
+  background-color: var(--bg-surface);
+}
+
+.league-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text);
+  background-color: var(--bg-surface);
+
+  th {
+    color: var(--text-muted);
+    background-color: var(--bg-sunken);
+  }
+
+  td, th {
+    border-radius: 0 !important;
+  }
+
+  .table-row:hover td {
+    color: var(--row-hover-text);
+    background-color: var(--row-hover-bg);
+    transition: 0.2s;
+  }
+
+  .table-row--upcoming td {
+    color: var(--text-muted);
+  }
+}
+
+.league-table__rank {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  width: var(--league-rank-width);
+  min-width: var(--league-rank-width);
+  max-width: var(--league-rank-width);
+  text-align: center;
+  color: var(--text-muted);
+  background-color: var(--bg-surface);
+}
+
+.league-table__player {
+  position: sticky;
+  left: var(--league-rank-width);
+  z-index: 15;
+  min-width: 190px;
+  white-space: nowrap;
+  background-color: var(--bg-surface);
+  box-shadow: inset -1px 0 0 var(--border);
+}
+
+th.league-table__rank, th.league-table__player {
+  background-color: var(--bg-sunken);
+}
+
+.league-table__name {
+  color: inherit;
+  font-weight: 600;
+
+  &:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+  }
+}
+
+.league-table__stat {
+  min-width: 72px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.league-table__points {
+  font-weight: 700;
+}
+
+.league-table__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+}
+
+@media (max-width: 720px) {
+  .all-players { padding: 16px 8px 32px; }
+  .all-players__card { padding: 8px; }
+  .navbar-tabs { gap: 0.75rem; }
+  .navbar-item { font-size: medium; }
 }
